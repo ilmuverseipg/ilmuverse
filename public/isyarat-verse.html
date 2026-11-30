@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IsyaratVerse · Bahasa Isyarat Malaysia | Ilmuverse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<!--
+============================================================
+ ISYARATVERSE - Inovasi PdP Bahasa Isyarat (Ilmuverse)
+------------------------------------------------------------
+ - Kamera + MediaPipe Hand Landmarker (21 titik setiap tangan, 2 tangan)
+ - Rangka tangan (tulang) & titik jari boleh ON/OFF
+ - Mod Huruf A-Z (ejaan jari satu tangan BIM/KTBM), Nombor 0-9,
+   Perkataan (cikgu rakam isyarat sendiri) & Latihan murid
+ - Karangan: huruf -> perkataan -> ayat (paparan besar)
+ - Suara AI (Bahasa Melayu Malaysia) boleh ON/OFF
+ - Data rakaman disimpan dalam pelayar (localStorage) + Eksport/Import JSON
+   (senang dipindah ke versi EXE kelak)
+ Logo: letak fail public/img/logo-ipg.png ATAU klik logo untuk muat naik.
+============================================================
+-->
+<style>
+:root{
+  --bg:#F3F7FD;--kad:#ffffff;--teks:#1B2540;--kabur:#64748B;--garis:#E2E9F4;
+  --biru:#2563EB;--biru2:#1D4ED8;--biru-muda:#EAF1FF;--emas:#F5A524;--emas-muda:#FFF6E3;
+  --hijau:#10B981;--hijau-muda:#E7F9F2;--merah:#EF4444;--ungu:#7C3AED;
+  --bayang:0 8px 28px rgba(30,64,140,.08);--r:22px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Nunito',system-ui,sans-serif;color:var(--teks);min-height:100vh;
+  background:radial-gradient(circle at 0% 0%,#DCE9FF 0,transparent 38%),radial-gradient(circle at 100% 12%,#FFF1D6 0,transparent 32%),var(--bg)}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+h1,h2,h3{font-family:'Baloo 2','Nunito',sans-serif}
+
+/* ---------- BAR ATAS ---------- */
+.topbar{display:flex;align-items:center;gap:18px;padding:12px 26px;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--garis);position:sticky;top:0;z-index:60;flex-wrap:wrap}
+.balik{font-weight:800;font-size:.85rem;color:var(--biru);background:var(--biru-muda);padding:8px 14px;border-radius:12px;text-decoration:none;white-space:nowrap}
+.balik:hover{background:#dbe7ff}
+.jenama{display:flex;align-items:center;gap:14px;flex:1;min-width:260px}
+.logo-ipg{width:64px;height:64px;border-radius:18px;background:#fff;box-shadow:0 4px 14px rgba(37,99,235,.18);display:grid;place-items:center;overflow:hidden;cursor:pointer;flex-shrink:0;border:2px solid #fff;position:relative}
+.logo-ipg img{width:100%;height:100%;object-fit:contain;padding:4px}
+.logo-ganti{width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,#1E40AF,#2563EB 55%,#F5A524 140%);color:#fff;font-family:'Baloo 2';font-weight:800;font-size:1.35rem;letter-spacing:1px;line-height:1;text-align:center}
+.logo-ganti small{display:block;font-size:.45rem;letter-spacing:1.5px;font-family:'Nunito';font-weight:800;opacity:.9;margin-top:2px}
+.logo-ipg:hover::after{content:'Tukar';position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.55);color:#fff;font-size:.6rem;font-weight:800;text-align:center;padding:2px 0}
+.jenama h1{font-size:1.75rem;line-height:1;font-weight:800;background:linear-gradient(90deg,var(--biru2),var(--ungu));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.jenama p{font-size:.82rem;color:var(--kabur);font-weight:700;margin-top:3px}
+.bahasa{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bhs{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:14px;font-weight:800;font-size:.9rem;border:2px solid var(--garis);background:#fff;transition:.15s}
+.bhs small{font-size:.62rem;font-weight:900;padding:2px 7px;border-radius:999px;background:var(--hijau-muda);color:#047857;letter-spacing:.5px}
+.bhs.aktif{border-color:var(--biru);background:var(--biru-muda);color:var(--biru2)}
+.bhs.segera{color:#94A3B8}
+.bhs.segera small{background:#FEF3C7;color:#B45309}
+.bhs.segera:hover{border-color:var(--emas)}
+.ikon-btn{width:42px;height:42px;border-radius:14px;border:2px solid var(--garis);background:#fff;font-size:1.2rem;display:grid;place-items:center}
+.ikon-btn:hover{border-color:var(--biru)}
+
+/* ---------- SUSUN ATUR ---------- */
+.susun{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px;padding:22px 26px 10px;max-width:1600px;margin:0 auto}
+.kad{background:var(--kad);border-radius:var(--r);box-shadow:var(--bayang);border:1px solid var(--garis);padding:18px}
+.lajur{display:flex;flex-direction:column;gap:18px;min-width:0}
+.tajuk-kad{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.tajuk-kad h2{font-size:1.25rem;font-weight:800;display:flex;align-items:center;gap:8px}
+
+/* tab mod */
+.mod-tab{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.mod-tab button{padding:11px 6px;border-radius:14px;font-weight:800;font-size:.92rem;background:#F1F5FB;color:#475569;border:2px solid transparent;transition:.15s}
+.mod-tab button:hover{background:#E8EFFA}
+.mod-tab button.aktif{background:var(--biru);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.28)}
+
+/* kamera */
+.kamera-wrap{position:relative;width:100%;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#EEF4FF,#F8FBFF);border:2px dashed #C9D8F2}
+.kamera-wrap.hidup{border:2px solid #DCE6F7;background:#0b1020}
+#vid{width:100%;height:100%;display:block;object-fit:contain}
+#kanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.kam-kosong{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+.kam-kosong .emoji{font-size:4rem;animation:lambai 2.4s ease-in-out infinite}
+@keyframes lambai{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-6deg)}}
+.kam-kosong h3{font-size:1.4rem}
+.kam-kosong p{color:var(--kabur);font-weight:600;max-width:420px;font-size:.92rem}
+.btn-utama{background:linear-gradient(135deg,var(--biru),var(--ungu));color:#fff;font-weight:900;font-size:1.05rem;padding:14px 26px;border-radius:16px;box-shadow:0 10px 24px rgba(79,70,229,.3);transition:.15s}
+.btn-utama:hover{transform:translateY(-2px)}
+.btn-utama:disabled{opacity:.6;transform:none;cursor:wait}
+.status{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.92);color:var(--teks);font-weight:800;font-size:.78rem;padding:7px 12px;border-radius:999px;display:flex;align-items:center;gap:7px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.status i{width:9px;height:9px;border-radius:50%;background:#94A3B8;display:block}
+.status.sedia i{background:var(--hijau);box-shadow:0 0 0 4px rgba(16,185,129,.2)}
+.status.muat i{background:var(--emas);animation:kelip 1s infinite}
+.status.ralat i{background:var(--merah)}
+@keyframes kelip{50%{opacity:.3}}
+.kam-label{position:absolute;top:12px;left:12px;min-width:76px;height:76px;padding:0 16px;border-radius:20px;background:rgba(255,255,255,.95);display:none;align-items:center;justify-content:center;font-family:'Baloo 2';font-weight:800;font-size:2.6rem;color:var(--biru2);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.kam-label.kata{font-size:1.5rem}
+.kam-label.ada{display:flex}
+.sasaran{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(255,255,255,.96);border-radius:18px;padding:10px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 22px rgba(0,0,0,.2);max-width:92%}
+.sasaran[hidden]{display:none}
+.sasaran .st-kecil{font-size:.72rem;font-weight:900;color:var(--kabur);text-transform:uppercase;letter-spacing:1px}
+.sasaran .st-besar{font-family:'Baloo 2';font-weight:800;font-size:2.4rem;color:var(--ungu);line-height:1}
+.sasaran .st-petua{font-size:.8rem;font-weight:700;color:#334155;max-width:300px}
+.rakam-ov{position:absolute;inset:0;background:rgba(15,23,42,.45);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center}
+.rakam-ov.ada{display:flex}
+.rakam-ov .ro-label{font-family:'Baloo 2';font-size:2.2rem;font-weight:800;background:rgba(255,255,255,.15);padding:4px 20px;border-radius:14px}
+.rakam-ov .ro-kira{font-family:'Baloo 2';font-size:5rem;font-weight:800;line-height:1}
+.rakam-ov .ro-nota{font-weight:800}
+.ro-bar{width:60%;height:12px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden}
+.ro-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f43f5e,#f59e0b)}
+.rec-dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#f43f5e;margin-right:8px;animation:kelip .8s infinite}
+
+.kawalan-kam{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tog{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:14px;background:#F1F5FB;font-weight:800;font-size:.86rem;border:2px solid transparent;transition:.15s;user-select:none}
+.tog:hover{background:#E8EFFA}
+.tog.on{background:var(--hijau-muda);border-color:#9AE6C8;color:#047857}
+.tog.off{color:#94A3B8}
+.tog .lampu{width:10px;height:10px;border-radius:50%;background:#CBD5E1}
+.tog.on .lampu{background:var(--hijau)}
+
+/* dikesan */
+.dikesan{display:flex;align-items:center;gap:20px}
+.cincin{position:relative;width:132px;height:132px;flex-shrink:0}
+.cincin svg{width:100%;height:100%;transform:rotate(-90deg)}
+.cincin circle{fill:none;stroke-width:10}
+.cincin .latar{stroke:#EDF2FA}
+.cincin .maju{stroke:url(#grad);stroke-linecap:round;stroke-dasharray:364.4;stroke-dashoffset:364.4;transition:stroke-dashoffset .08s linear}
+.cincin .isi{position:absolute;inset:0;display:grid;place-items:center;font-family:'Baloo 2';font-weight:800;font-size:3.6rem;color:var(--biru2);line-height:1;text-align:center;padding:10px}
+.cincin .isi.kata{font-size:1.35rem}
+.cincin.pop .isi{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.28);color:var(--hijau)}100%{transform:scale(1)}}
+.info-dikesan{flex:1;min-width:0}
+.label-kecil{font-size:.75rem;font-weight:900;color:var(--kabur);letter-spacing:1px;text-transform:uppercase}
+.info-dikesan .nama{font-family:'Baloo 2';font-weight:800;font-size:1.6rem;margin:2px 0 6px;word-break:break-word}
+.meter{height:10px;border-radius:999px;background:#EDF2FA;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hijau),#34D399);transition:width .15s}
+.nota-kecil{font-size:.8rem;color:var(--kabur);font-weight:700;margin-top:8px}
+.sumber{display:inline-block;font-size:.66rem;font-weight:900;padding:2px 8px;border-radius:999px;background:var(--biru-muda);color:var(--biru2);margin-left:6px;vertical-align:middle}
+
+/* latihan */
+.panel-latihan{display:none;margin-top:14px;padding:14px;border-radius:16px;background:linear-gradient(135deg,#F5F0FF,#EEF4FF);border:1px solid #E0D7FB}
+.panel-latihan.ada{display:block}
+.lat-baris{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.pil{display:flex;gap:6px}
+.pil button{padding:7px 12px;border-radius:12px;font-weight:800;font-size:.82rem;background:#fff;border:2px solid #E2E8F0}
+.pil button.aktif{border-color:var(--ungu);color:var(--ungu);background:#F5F0FF}
+.skor{display:flex;gap:14px;font-weight:900;font-size:.95rem}
+.skor b{font-family:'Baloo 2';font-size:1.4rem;color:var(--ungu)}
+.btn-kecil{padding:8px 13px;border-radius:12px;font-weight:800;font-size:.84rem;background:#fff;border:2px solid var(--garis)}
+.btn-kecil:hover{border-color:var(--biru);color:var(--biru)}
+.btn-kecil.biru{background:var(--biru);color:#fff;border-color:var(--biru)}
+.btn-kecil.biru:hover{background:var(--biru2);color:#fff}
+.btn-kecil.merah:hover{border-color:var(--merah);color:var(--merah)}
+.lat-maklum{margin-top:10px;font-weight:800;font-size:.95rem;min-height:1.4em}
+.lat-maklum.betul{color:#047857}
+.lat-maklum.salah{color:#B45309}
+
+/* ---------- KARANGAN ---------- */
+.kata-terkini{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:18px;background:linear-gradient(135deg,var(--emas-muda),#FFFBF2);border:1px solid #FBE3AE;margin-bottom:12px;min-height:96px}
+.kata-terkini .kt-label{font-size:.72rem;font-weight:900;color:#B45309;letter-spacing:1px;text-transform:uppercase;writing-mode:vertical-rl;transform:rotate(180deg)}
+.kata-terkini .kt-isi{font-family:'Baloo 2';font-weight:800;font-size:clamp(2.2rem,4vw,3.6rem);line-height:1.05;color:#92400E;word-break:break-word}
+.kata-terkini .kt-isi.baru{animation:muncul .5s ease}
+@keyframes muncul{from{transform:translateY(10px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.eja-baris{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.eja-baris .label-kecil{white-space:nowrap}
+.eja-kotak{display:flex;gap:6px;flex-wrap:wrap;min-height:46px;align-items:center}
+.eja-kotak span{min-width:40px;height:46px;padding:0 8px;border-radius:12px;background:var(--biru-muda);color:var(--biru2);font-family:'Baloo 2';font-weight:800;font-size:1.6rem;display:grid;place-items:center;animation:muncul .3s ease}
+.eja-kotak .kosong{background:none;color:#CBD5E1;font-size:1rem;font-family:'Nunito'}
+.karangan{min-height:260px;max-height:46vh;overflow-y:auto;padding:18px 20px;border-radius:18px;background:repeating-linear-gradient(#fff 0,#fff 3.45rem,#EEF3FB 3.45rem,#EEF3FB calc(3.45rem + 2px));border:2px solid var(--garis);
+  font-family:'Nunito';font-weight:800;font-size:clamp(1.55rem,2.3vw,2.25rem);line-height:3.55rem;word-wrap:break-word;color:#1E293B}
+.karangan .pemegang{color:#CBD5E1;font-weight:700}
+.karangan .hantu{color:#93C5FD;border-bottom:3px dashed #93C5FD}
+.karangan .baru{background:linear-gradient(transparent 55%,#FDE68A 55%);border-radius:4px;animation:muncul .45s ease}
+.karangan .kursor{display:inline-block;width:3px;height:1.1em;background:var(--biru);vertical-align:-.15em;margin-left:3px;animation:kelip 1s steps(1) infinite}
+textarea.karangan{width:100%;resize:vertical;outline:none;background:#fff;line-height:1.6}
+.statistik{display:flex;gap:16px;font-size:.8rem;font-weight:800;color:var(--kabur);margin-top:8px}
+.butang-ayat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.butang-ayat button{padding:12px 6px;border-radius:14px;font-weight:900;font-size:.88rem;background:#F1F5FB;border:2px solid transparent;transition:.12s;display:flex;flex-direction:column;align-items:center;gap:2px}
+.butang-ayat button span{font-size:1.2rem}
+.butang-ayat button:hover{background:#E6EEFB;border-color:#C7D7F5}
+.butang-ayat .sebut{background:var(--hijau-muda);color:#047857}
+.butang-ayat .bahaya:hover{border-color:#FCA5A5;color:var(--merah);background:#FEF2F2}
+
+/* tetapan */
+.tetapan-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.suis{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:14px;background:#F7F9FD;border:1px solid var(--garis);font-weight:800;font-size:.88rem;cursor:pointer;user-select:none}
+.suis input{display:none}
+.suis .trek{width:44px;height:26px;border-radius:999px;background:#CBD5E1;position:relative;transition:.2s;flex-shrink:0}
+.suis .trek::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:.2s}
+.suis input:checked + .trek{background:var(--hijau)}
+.suis input:checked + .trek::after{left:21px}
+.suis.utama{grid-column:1/-1;background:var(--hijau-muda);border-color:#A7F3D0;font-size:1rem}
+.gelangsar{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr 56px;align-items:center;gap:10px;font-weight:800;font-size:.86rem}
+.gelangsar input{accent-color:var(--biru)}
+.gelangsar output{text-align:right;color:var(--biru2)}
+.pilih-suara{grid-column:1/-1;display:grid;grid-template-columns:140px 1fr auto;gap:10px;align-items:center;font-weight:800;font-size:.86rem}
+select{font-family:inherit;font-weight:700;font-size:.86rem;padding:9px 10px;border-radius:12px;border:2px solid var(--garis);background:#fff;min-width:0}
+.amaran-suara{grid-column:1/-1;font-size:.8rem;font-weight:700;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:9px 12px;display:none}
+.amaran-suara.ada{display:block}
+
+/* ---------- PANDUAN ---------- */
+.panduan{max-width:1600px;margin:4px auto 30px;padding:0 26px}
+.tab-panduan{display:flex;gap:8px;flex-wrap:wrap}
+.tab-panduan button{padding:9px 15px;border-radius:13px;font-weight:800;font-size:.9rem;background:#F1F5FB;color:#475569}
+.tab-panduan button.aktif{background:var(--teks);color:#fff}
+.nota-panduan{font-size:.84rem;color:#475569;font-weight:700;background:var(--biru-muda);border-radius:14px;padding:10px 14px;margin:12px 0}
+.grid-kad{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.kad-isyarat{border:2px solid var(--garis);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#fff;transition:.15s}
+.kad-isyarat:hover{border-color:#BFD3F6;transform:translateY(-2px);box-shadow:0 8px 18px rgba(30,64,140,.08)}
+.kad-isyarat.sasar{border-color:var(--ungu);box-shadow:0 0 0 4px rgba(124,58,237,.15)}
+.ki-atas{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ki-huruf{font-family:'Baloo 2';font-weight:800;font-size:2.4rem;line-height:1;color:var(--biru2)}
+.ki-huruf.kata{font-size:1.25rem;line-height:1.2;word-break:break-word}
+.ki-lencana{font-size:.66rem;font-weight:900;padding:3px 8px;border-radius:999px;background:#F1F5F9;color:#64748B;white-space:nowrap}
+.ki-lencana.ada{background:var(--hijau-muda);color:#047857}
+.ki-lencana.gerak{background:#FEF3C7;color:#B45309}
+.ki-teks{font-size:.8rem;font-weight:700;color:#475569;flex:1}
+.ki-butang{display:flex;gap:6px}
+.ki-butang button{flex:1;padding:7px 6px;border-radius:10px;font-weight:800;font-size:.76rem;background:#F1F5FB}
+.ki-butang button:hover{background:#E0EAFB;color:var(--biru2)}
+.ki-butang .padam{flex:0 0 34px}
+.ki-butang .padam:hover{background:#FEE2E2;color:var(--merah)}
+.tambah-kata{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tambah-kata input{flex:1;min-width:200px;font-family:inherit;font-weight:700;font-size:.95rem;padding:10px 14px;border-radius:13px;border:2px solid var(--garis);outline:none}
+.tambah-kata input:focus{border-color:var(--biru)}
+
+/* ---------- MODAL & OVERLAY ---------- */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal.ada{display:flex}
+.modal-isi{background:#fff;border-radius:24px;max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.modal-isi h2{font-size:1.4rem;margin-bottom:4px}
+.senarai-dunia{display:grid;gap:8px;margin-top:14px}
+.dunia-item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;border:2px solid var(--garis)}
+.dunia-item .bendera{font-size:1.5rem}
+.dunia-item .nm{flex:1;font-weight:800}
+.dunia-item .nm small{display:block;font-weight:700;color:var(--kabur);font-size:.76rem}
+.dunia-item .st{font-size:.68rem;font-weight:900;padding:4px 10px;border-radius:999px;background:#FEF3C7;color:#B45309;white-space:nowrap}
+.dunia-item.aktif{border-color:#A7F3D0;background:var(--hijau-muda)}
+.dunia-item.aktif .st{background:var(--hijau);color:#fff}
+.tutup-modal{float:right;width:38px;height:38px;border-radius:12px;background:#F1F5F9;font-size:1.1rem;font-weight:900}
+
+.besar-ov{position:fixed;inset:0;z-index:120;background:linear-gradient(135deg,#F8FBFF,#FFF9EE);display:none;flex-direction:column;padding:26px 40px}
+.besar-ov.ada{display:flex}
+.besar-atas{display:flex;align-items:center;gap:16px}
+.besar-atas .jenama h1{font-size:2.2rem}
+.besar-label{margin-left:auto;display:flex;align-items:center;gap:14px}
+.besar-label .bl-isi{min-width:110px;height:110px;padding:0 20px;border-radius:26px;background:#fff;box-shadow:var(--bayang);display:grid;place-items:center;font-family:'Baloo 2';font-weight:800;font-size:4.2rem;color:var(--biru2)}
+.besar-label .bl-isi.kata{font-size:2rem}
+.besar-eja{font-family:'Baloo 2';font-weight:800;font-size:2.4rem;color:#60A5FA;letter-spacing:6px;min-height:3.2rem;margin-top:14px}
+.besar-teks{flex:1;overflow:auto;font-family:'Nunito';font-weight:900;font-size:clamp(2.4rem,5vw,4.6rem);line-height:1.35;color:#1E293B;margin-top:10px}
+.besar-teks .baru{background:linear-gradient(transparent 58%,#FDE68A 58%)}
+.besar-teks .pemegang{color:#CBD5E1}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(30px);background:#1E293B;color:#fff;font-weight:800;padding:12px 20px;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;transition:.25s;z-index:200;max-width:92vw;text-align:center}
+.toast.ada{opacity:1;transform:translateX(-50%) translateY(0)}
+.konfeti{position:absolute;font-size:1.8rem;pointer-events:none;animation:terbang 1.2s ease-out forwards}
+@keyframes terbang{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(40deg);opacity:0}}
+.gegar{animation:gegar .35s}
+@keyframes gegar{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.kaki{text-align:center;color:#94A3B8;font-weight:700;font-size:.8rem;padding:0 0 26px}
+
+@media (max-width:1060px){
+  .susun{grid-template-columns:1fr;padding:16px}
+  .panduan{padding:0 16px}
+  .topbar{padding:10px 16px}
+}
+@media (max-width:560px){
+  .mod-tab{grid-template-columns:repeat(2,1fr)}
+  .butang-ayat{grid-template-columns:repeat(2,1fr)}
+  .tetapan-grid{grid-template-columns:1fr}
+  .gelangsar,.pilih-suara{grid-template-columns:1fr}
+  .cincin{width:104px;height:104px}
+  .cincin .isi{font-size:2.8rem}
+  .jenama h1{font-size:1.4rem}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="balik" href="/guru.html">← Ilmuverse</a>
+  <div class="jenama">
+    <div class="logo-ipg" id="logoBox" title="Klik untuk tukar logo IPG">
+      <img id="logoImg" alt="Logo IPG" hidden>
+      <div class="logo-ganti" id="logoGanti"><div>IPG<small>INOVASI</small></div></div>
+    </div>
+    <div>
+      <h1>IsyaratVerse</h1>
+      <p>Tangan Berbicara · Inovasi PdP Bahasa Isyarat</p>
+    </div>
+  </div>
+  <div class="bahasa">
+    <button class="bhs aktif" id="bhsBM">🇲🇾 Bahasa Melayu <small>BIM</small></button>
+    <button class="bhs segera" id="bhsEN">🇬🇧 English <small>COMING SOON</small></button>
+    <button class="ikon-btn" id="btnDunia" title="Bahasa isyarat dunia">🌍</button>
+  </div>
+</header>
+
+<main class="susun">
+  <!-- ================= KIRI: KAMERA ================= -->
+  <section class="lajur">
+    <div class="kad">
+      <div class="mod-tab" id="modTab">
+        <button data-mod="huruf" class="aktif">🔤 Huruf A–Z</button>
+        <button data-mod="nombor">🔢 Nombor 0–9</button>
+        <button data-mod="kata">💬 Perkataan</button>
+        <button data-mod="latihan">🎯 Latihan</button>
+      </div>
+
+      <div class="kamera-wrap" id="kamWrap">
+        <video id="vid" playsinline muted></video>
+        <canvas id="kanvas"></canvas>
+        <div class="kam-kosong" id="kamKosong">
+          <div class="emoji">🤟</div>
+          <h3>Jom belajar bahasa isyarat!</h3>
+          <p>Hidupkan kamera dan tunjukkan tangan. Sistem akan kenal isyarat lalu tukar menjadi huruf, perkataan dan ayat.</p>
+          <button class="btn-utama" id="btnHidup">📷 Hidupkan Kamera</button>
+          <p style="font-size:.78rem">Kali pertama mungkin ambil sedikit masa untuk muat turun model AI tangan.</p>
+        </div>
+        <div class="kam-label" id="kamLabel"></div>
+        <div class="status" id="status"><i></i><span>Kamera belum dihidupkan</span></div>
+        <div class="sasaran" id="sasaranBox" hidden>
+          <div><div class="st-kecil">Buat isyarat</div><div class="st-besar" id="stBesar">A</div></div>
+          <div class="st-petua" id="stPetua"></div>
+        </div>
+        <div class="rakam-ov" id="rakamOv">
+          <div class="ro-nota" id="roNota">Bersedia…</div>
+          <div class="ro-label" id="roLabel">A</div>
+          <div class="ro-kira" id="roKira">3</div>
+          <div class="ro-bar"><i id="roBar"></i></div>
+        </div>
+      </div>
+
+      <div class="kawalan-kam">
+        <button class="tog" id="togTulang"><span class="lampu"></span>🦴 Tulang Tangan</button>
+        <button class="tog" id="togTitik"><span class="lampu"></span>⚪ Titik Jari</button>
+        <button class="tog" id="togCermin"><span class="lampu"></span>🪞 Cermin</button>
+        <button class="tog" id="togKamera" style="display:none"><span class="lampu"></span>📷 Kamera</button>
+        <button class="tog" id="btnTukarKam" style="display:none">🔄 Tukar Kamera</button>
+      </div>
+
+      <div class="panel-latihan" id="panelLatihan">
+        <div class="lat-baris">
+          <div class="pil" id="pilLatihan">
+            <button data-set="huruf" class="aktif">Huruf</button>
+            <button data-set="nombor">Nombor</button>
+            <button data-set="kata">Perkataan</button>
+          </div>
+          <div class="skor"><span>⭐ <b id="skorBetul">0</b></span><span>🔥 <b id="skorStreak">0</b></span></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn-kecil" id="btnLangkau">⏭ Langkau</button>
+            <button class="btn-kecil" id="btnSemulaLat">↺ Semula</button>
+          </div>
+        </div>
+        <div class="lat-maklum" id="latMaklum">Tunjukkan isyarat yang diminta di skrin.</div>
+      </div>
+    </div>
+
+    <div class="kad">
+      <div class="dikesan">
+        <div class="cincin" id="cincin">
+          <svg viewBox="0 0 132 132">
+            <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563EB"/><stop offset="1" stop-color="#10B981"/></linearGradient></defs>
+            <circle class="latar" cx="66" cy="66" r="58"/>
+            <circle class="maju" id="cincinMaju" cx="66" cy="66" r="58"/>
+          </svg>
+          <div class="isi" id="labelBesar">–</div>
+        </div>
+        <div class="info-dikesan">
+          <div class="label-kecil">Isyarat dikesan</div>
+          <div class="nama" id="labelNama">Tiada tangan</div>
+          <div class="meter"><i id="meterYakin"></i></div>
+          <div class="nota-kecil" id="notaTahan">Tahan isyarat sehingga bulatan penuh untuk sahkan.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= KANAN: KARANGAN ================= -->
+  <section class="lajur">
+    <div class="kad">
+      <div class="tajuk-kad">
+        <h2>✍️ Karangan Saya</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn-kecil" id="btnVolum" title="Suara ON/OFF">🔊 Suara ON</button>
+          <button class="btn-kecil" id="btnEdit">✏️ Edit</button>
+          <button class="btn-kecil" id="btnSalin">📋 Salin</button>
+          <button class="btn-kecil biru" id="btnBesar">⛶ Paparan Besar</button>
+        </div>
+      </div>
+
+      <div class="kata-terkini">
+        <div class="kt-label">Terkini</div>
+        <div class="kt-isi" id="kataTerkini">—</div>
+      </div>
+
+      <div class="eja-baris">
+        <div class="label-kecil">Sedang dieja:</div>
+        <div class="eja-kotak" id="ejaKotak"><span class="kosong">tunjuk isyarat huruf…</span></div>
+      </div>
+
+      <div class="karangan" id="karangan"></div>
+      <div class="statistik"><span id="stKata">0 perkataan</span><span id="stAyat">0 ayat</span></div>
+
+      <div class="butang-ayat">
+        <button id="bJarak"><span>␣</span>Jarak / Siap Kata</button>
+        <button id="bPadamH"><span>⌫</span>Padam Huruf</button>
+        <button id="bPadamK"><span>⌫⌫</span>Padam Perkataan</button>
+        <button id="bNoktah"><span>.</span>Noktah</button>
+        <button id="bTanya"><span>?</span>Tanda Soal</button>
+        <button id="bBaris"><span>↵</span>Perenggan Baru</button>
+        <button id="bSebut" class="sebut"><span>🔊</span>Sebut Ayat</button>
+        <button id="bKosong" class="bahaya"><span>🗑</span>Kosongkan</button>
+      </div>
+    </div>
+
+    <div class="kad">
+      <div class="tajuk-kad"><h2>⚙️ Suara &amp; Pengesanan</h2></div>
+      <div class="tetapan-grid">
+        <label class="suis utama">🔊 Suara AI (sebut isyarat)<input type="checkbox" id="sSuara"><span class="trek"></span></label>
+        <label class="suis">Sebut setiap huruf<input type="checkbox" id="sHuruf"><span class="trek"></span></label>
+        <label class="suis">Sebut perkataan<input type="checkbox" id="sKata"><span class="trek"></span></label>
+        <label class="suis">Sebut ayat bila noktah<input type="checkbox" id="sAyat"><span class="trek"></span></label>
+        <label class="suis">Bunyi "ting" bila sah<input type="checkbox" id="sTing"><span class="trek"></span></label>
+        <label class="suis" style="grid-column:1/-1">Auto siap perkataan bila tangan diturunkan<input type="checkbox" id="sAuto"><span class="trek"></span></label>
+        <div class="pilih-suara">
+          <span>Pilih suara</span>
+          <select id="pilihSuara"></select>
+          <button class="btn-kecil" id="btnUjiSuara">▶ Uji</button>
+        </div>
+        <div class="amaran-suara" id="amaranSuara">Peranti ini belum ada suara Bahasa Melayu (Malaysia). Pasang suara "Malay" dalam tetapan Teks-ke-Pertuturan peranti (Windows: Settings → Time &amp; Language → Speech · Android: Google TTS → Bahasa Melayu) kemudian muat semula halaman.</div>
+        <div class="gelangsar"><span>Kelajuan suara</span><input type="range" id="gLaju" min="0.6" max="1.4" step="0.05"><output id="oLaju"></output></div>
+        <div class="gelangsar"><span>Masa tahan isyarat</span><input type="range" id="gTahan" min="400" max="2000" step="100"><output id="oTahan"></output></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= PANDUAN ================= -->
+<section class="panduan">
+  <div class="kad">
+    <div class="tajuk-kad">
+      <h2>📘 Panduan &amp; Latih Isyarat</h2>
+      <div class="tab-panduan" id="tabPanduan">
+        <button data-p="huruf" class="aktif">🔤 Huruf A–Z</button>
+        <button data-p="nombor">🔢 Nombor 0–9</button>
+        <button data-p="kata">💬 Perkataan Saya</button>
+      </div>
+    </div>
+    <div class="nota-panduan" id="notaPanduan"></div>
+    <div id="kawasanKata" hidden>
+      <div class="tambah-kata">
+        <input id="inputKata" maxlength="40" placeholder="Taip perkataan baharu (contoh: Selamat pagi)">
+        <button class="btn-kecil biru" id="btnTambahKata">➕ Tambah</button>
+        <button class="btn-kecil" id="btnEksport">⬇ Eksport</button>
+        <button class="btn-kecil" id="btnImport">⬆ Import</button>
+        <input type="file" id="failImport" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="grid-kad" id="gridPanduan"></div>
+  </div>
+</section>
+<div class="kaki">IsyaratVerse · Ilmuverse · Inovasi PdP Bahasa Isyarat Malaysia</div>
+
+<!-- MODAL DUNIA -->
+<div class="modal" id="modalDunia">
+  <div class="modal-isi">
+    <button class="tutup-modal" data-tutup>✕</button>
+    <h2>🌍 Bahasa Isyarat Dunia</h2>
+    <p style="color:var(--kabur);font-weight:700;font-size:.9rem">Terdapat lebih 300 bahasa isyarat di seluruh dunia. Versi ini memfokuskan Bahasa Isyarat Malaysia dahulu. Bahasa lain akan ditambah kemudian.</p>
+    <div class="senarai-dunia" id="senaraiDunia"></div>
+  </div>
+</div>
+
+<!-- PAPARAN BESAR -->
+<div class="besar-ov" id="besarOv">
+  <div class="besar-atas">
+    <div class="jenama">
+      <div class="logo-ipg" id="logoBox2"></div>
+      <div><h1>IsyaratVerse</h1><p>Karangan bahasa isyarat</p></div>
+    </div>
+    <div class="besar-label">
+      <div class="bl-isi" id="besarLabel">–</div>
+      <button class="btn-kecil" id="btnTutupBesar">✕ Tutup</button>
+    </div>
+  </div>
+  <div class="besar-eja" id="besarEja"></div>
+  <div class="besar-teks" id="besarTeks"></div>
+</div>
+
+<input type="file" id="failLogo" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const $ = (id) => document.getElementById(id);
+const KUNCI_DATA = 'isyaratverse_data_v1';
+const KUNCI_SET = 'isyaratverse_tetapan_v1';
+const KUNCI_LOGO = 'isyaratverse_logo_v1';
+
+// ============================================================
+// KANDUNGAN
+// ============================================================
+const HURUF = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const NOMBOR = '0123456789'.split('');
+const GERAK = new Set(['J', 'Z']);
+const PANDUAN_HURUF = {
+  A: 'Genggam tangan. Ibu jari tegak di sisi jari telunjuk.',
+  B: 'Empat jari lurus rapat ke atas. Ibu jari dilipat ke tapak tangan.',
+  C: 'Lengkungkan semua jari dan ibu jari membentuk huruf C.',
+  D: 'Jari telunjuk tegak. Jari lain bertemu hujung ibu jari membentuk bulatan.',
+  E: 'Bengkokkan semua jari ke bawah. Hujung jari rapat di atas ibu jari yang dilipat.',
+  F: 'Hujung ibu jari dan telunjuk bertemu membentuk bulatan. Tiga jari lain tegak.',
+  G: 'Telunjuk dan ibu jari menunjuk ke sisi secara mendatar.',
+  H: 'Telunjuk dan jari tengah lurus rapat menunjuk ke sisi.',
+  I: 'Genggam tangan. Jari kelingking sahaja tegak.',
+  J: 'Buat bentuk I kemudian lukis huruf J di udara dengan kelingking.',
+  K: 'Telunjuk dan jari tengah tegak. Ibu jari di antara kedua-duanya.',
+  L: 'Telunjuk tegak dan ibu jari terbuka ke sisi membentuk huruf L.',
+  M: 'Ibu jari diselit di bawah tiga jari (telunjuk, tengah dan manis).',
+  N: 'Ibu jari diselit di bawah dua jari (telunjuk dan tengah).',
+  O: 'Semua hujung jari bertemu ibu jari membentuk huruf O.',
+  P: 'Bentuk K tetapi tangan dihalakan ke bawah.',
+  Q: 'Bentuk G tetapi telunjuk dan ibu jari menghala ke bawah.',
+  R: 'Silangkan jari tengah di atas jari telunjuk.',
+  S: 'Genggam penumbuk. Ibu jari melintang di hadapan jari.',
+  T: 'Genggam tangan. Ibu jari diselit di antara telunjuk dan jari tengah.',
+  U: 'Telunjuk dan jari tengah tegak rapat.',
+  V: 'Telunjuk dan jari tengah tegak terbuka seperti huruf V.',
+  W: 'Telunjuk, jari tengah dan jari manis tegak terbuka.',
+  X: 'Bengkokkan jari telunjuk seperti cangkuk. Jari lain digenggam.',
+  Y: 'Ibu jari dan kelingking terbuka. Jari lain digenggam.',
+  Z: 'Gunakan jari telunjuk untuk melukis huruf Z di udara.',
+};
+const PANDUAN_NOMBOR = {
+  0: 'Semua jari bertemu ibu jari membentuk bulatan (seperti O).',
+  1: 'Jari telunjuk sahaja tegak.',
+  2: 'Telunjuk dan jari tengah tegak terbuka.',
+  3: 'Ibu jari, telunjuk dan jari tengah terbuka.',
+  4: 'Empat jari tegak. Ibu jari dilipat.',
+  5: 'Kesemua lima jari terbuka.',
+  6: 'Ibu jari menyentuh kelingking. Tiga jari lain tegak.',
+  7: 'Ibu jari menyentuh jari manis. Jari lain tegak.',
+  8: 'Ibu jari menyentuh jari tengah. Jari lain tegak.',
+  9: 'Ibu jari menyentuh telunjuk. Jari lain tegak.',
+};
+const KATA_ASAS = ['Saya', 'Kamu', 'Cikgu', 'Murid', 'Terima kasih', 'Maaf', 'Tolong', 'Ya', 'Tidak',
+  'Selamat pagi', 'Apa khabar', 'Baik', 'Makan', 'Minum', 'Suka', 'Sekolah', 'Rumah', 'Emak', 'Ayah', 'Kawan', 'Belajar', 'Sayang'];
+const DUNIA = [
+  ['🇲🇾', 'Bahasa Isyarat Malaysia (BIM)', 'Bahasa Melayu · ejaan jari & perkataan', 'aktif'],
+  ['🇬🇧', 'English · American Sign Language (ASL)', 'Coming Soon', 'segera'],
+  ['🇬🇧', 'British Sign Language (BSL)', 'Ejaan jari dua tangan', ''],
+  ['🇦🇺', 'Auslan (Australia)', 'Ejaan jari dua tangan', ''],
+  ['🇸🇦', 'Bahasa Isyarat Arab', 'Huruf hijaiyah', ''],
+  ['🇯🇵', 'Japanese Sign Language (JSL)', 'Bahasa Jepun', ''],
+  ['🇨🇳', 'Chinese Sign Language (CSL)', 'Bahasa Mandarin', ''],
+  ['🇫🇷', 'Langue des Signes Française (LSF)', 'Bahasa Perancis', ''],
+  ['🇹🇭', 'Thai Sign Language', 'Bahasa Thai', ''],
+  ['🌐', 'International Sign (IS)', 'Digunakan di persidangan antarabangsa', ''],
+];
+const SAMBUNG = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const WARNA_JARI = (i) => i <= 4 ? '#F97316' : i <= 8 ? '#10B981' : i <= 12 ? '#3B82F6' : i <= 16 ? '#8B5CF6' : '#EC4899';
+const HUJUNG = new Set([4, 8, 12, 16, 20]);
+
+// ============================================================
+// DATA & TETAPAN
+// ============================================================
+function muatData() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KUNCI_DATA));
+    if (d && d.sampel) { d.sampel.huruf ||= {}; d.sampel.nombor ||= {}; d.sampel.kata ||= {}; d.senaraiKata ||= [...KATA_ASAS]; return d; }
+  } catch (e) {}
+  return { sampel: { huruf: {}, nombor: {}, kata: {} }, senaraiKata: [...KATA_ASAS] };
+}
+let data = muatData();
+function simpanData() {
+  try { localStorage.setItem(KUNCI_DATA, JSON.stringify(data)); }
+  catch (e) { toast('⚠️ Storan pelayar penuh. Eksport data dan padam sebahagian rakaman.'); }
+}
+const set = Object.assign({ suara: true, sebutHuruf: true, sebutKata: true, sebutAyat: true, ting: true, autoJarak: true,
+  tulang: true, titik: true, cermin: true, tahan: 900, laju: 0.95, suaraNama: '' },
+  (() => { try { return JSON.parse(localStorage.getItem(KUNCI_SET)) || {}; } catch (e) { return {}; } })());
+function simpanSet() { try { localStorage.setItem(KUNCI_SET, JSON.stringify(set)); } catch (e) {} }
+
+// ============================================================
+// KEADAAN
+// ============================================================
+let mod = 'huruf', latihanSet = 'huruf', panduanTab = 'huruf';
+let landmarker = null, stream = null, kameraHidup = false, facing = 'user', masaVideo = -1;
+let eja = '', teks = '', tambahanAkhir = '';
+let sejarah = [], tahan = { label: null, mula: 0, sudah: false };
+let akhirTangan = 0, jejak = [], cooldownGerak = 0;
+let rakam = null, labelKini = null;
+const latihan = { sasaran: null, betul: 0, streak: 0, kunci: false };
+
+// ============================================================
+// GEOMETRI TANGAN
+// ============================================================
+const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const pjg = (a) => Math.hypot(a.x, a.y, a.z);
+const jarak3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const kos = (a, b) => dot(a, b) / ((pjg(a) * pjg(b)) || 1e-6);
+
+function analisis(P) {
+  const palm = jarak3(P[0], P[9]) || 1e-6;
+  const U = sub(P[17], P[5]); const uL2 = dot(U, U) || 1e-6;
+  const uu = (p) => dot(sub(p, P[5]), U) / uL2;
+  let V = sub(P[9], P[0]); const k = dot(V, U) / uL2;
+  V = { x: V.x - U.x * k, y: V.y - U.y * k, z: V.z - U.z * k };
+  const vL = pjg(V) || 1e-6; const Vh = { x: V.x / vL, y: V.y / vL, z: V.z / vL };
+  const vv = (p) => dot(sub(p, P[0]), Vh) / palm;
+  const pusat = [0, 5, 9, 13, 17].reduce((s, i) => ({ x: s.x + P[i].x / 5, y: s.y + P[i].y / 5, z: s.z + P[i].z / 5 }), { x: 0, y: 0, z: 0 });
+  const st = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].map(([m, p, dd, t]) => {
+    const c1 = kos(sub(P[p], P[m]), sub(P[dd], P[p])), c2 = kos(sub(P[dd], P[p]), sub(P[t], P[dd]));
+    const dT = jarak3(P[t], P[0]), dP = jarak3(P[p], P[0]);
+    if (c1 > 0.75 && c2 > 0.55 && dT > dP * 1.05) return 'L';   // lurus
+    if (dT < dP * 1.02) return 'G';                               // genggam / dilipat
+    return 'B';                                                   // bengkok
+  });
+  const arahVek = (a, b) => { const x = P[b].x - P[a].x, y = P[b].y - P[a].y; if (-y > Math.abs(x)) return 'atas'; if (y > Math.abs(x)) return 'bawah'; return 'sisi'; };
+  const A = {
+    st, palm,
+    d: (i, j) => jarak3(P[i], P[j]) / palm,
+    dc: (i) => jarak3(P[i], pusat) / palm,
+    u: (i) => uu(P[i]), v: (i) => vv(P[i]),
+    arahI: arahVek(5, 8),
+  };
+  A.uT = A.u(4); A.vT = A.v(4);
+  A.thumbOut = A.d(4, 5) > 0.6 && A.uT < -0.25;
+  A.depth = (P[4].z - (P[6].z + P[10].z) / 2) / palm;
+  return A;
+}
+
+function hurufAturan(A) {
+  const [I, M, R, P] = A.st, L = (s) => s === 'L';
+  const tutup = !L(I) && !L(M) && !L(R) && !L(P);
+  if (tutup) {
+    const dTI = A.d(4, 8);
+    if (dTI < 0.38 && A.dc(8) > 0.6) return 'O';
+    if (dTI >= 0.38 && dTI < 1.3 && A.dc(8) > 0.65 && A.dc(12) > 0.6 && A.uT < 0.35) return 'C';
+    if (A.v(6) > 1.2 && A.v(10) < A.v(6) - 0.2 && dTI > 0.4) return 'X';
+    if (A.uT < -0.02 && A.d(4, 5) < 0.95) return 'A';
+    const tipV = (A.v(8) + A.v(12) + A.v(16)) / 3;
+    if (A.vT < tipV - 0.05) return 'E';
+    const pip = [6, 10, 14, 18].map((i) => A.d(4, i));
+    const m = pip.indexOf(Math.min(...pip));
+    if (A.depth < -0.08 || A.vT < A.v([6, 10, 14, 18][m]) - 0.12) return 'S';
+    return A.uT < 0.25 ? 'T' : A.uT < 0.55 ? 'N' : 'M';
+  }
+  if (L(I) && L(M) && L(R) && L(P)) return A.uT > -0.2 ? 'B' : null;
+  if (L(I) && L(M) && L(R) && !L(P)) return 'W';
+  if (!L(I) && L(M) && L(R) && L(P)) return A.d(4, 8) < 0.45 ? 'F' : null;
+  if (L(I) && L(M) && !L(R) && !L(P)) {
+    if (A.arahI === 'bawah') return 'P';
+    if (A.arahI === 'sisi') return 'H';
+    if (A.u(8) > A.u(12) - 0.04) return 'R';
+    if (A.vT > 0.95 && A.uT < 0.45) return 'K';
+    return A.d(8, 12) / Math.max(A.d(5, 9), 1e-3) > 1.35 ? 'V' : 'U';
+  }
+  if (!L(I) && !L(M) && !L(R) && L(P)) return A.thumbOut ? 'Y' : 'I';
+  if (L(I) && !L(M) && !L(R) && !L(P)) {
+    if (A.arahI === 'bawah') return 'Q';
+    if (A.arahI === 'sisi') return 'G';
+    if (A.thumbOut) return 'L';
+    return 'D';
+  }
+  return null;
+}
+
+function nomborAturan(A) {
+  const [I, M, R, P] = A.st, L = (s) => s === 'L';
+  const n = A.st.filter(L).length;
+  if (n === 0) return (A.d(4, 8) < 0.4 && A.dc(8) > 0.55) ? '0' : null;
+  if (n === 4) return (A.thumbOut || A.uT < -0.25) ? '5' : '4';
+  if (n === 1 && L(I)) return '1';
+  if (n === 2 && L(I) && L(M)) return A.thumbOut ? '3' : '2';
+  if (n === 3) {
+    if (L(I) && L(M) && L(R)) return '6';
+    if (L(I) && L(M) && L(P)) return '7';
+    if (L(I) && L(R) && L(P)) return '8';
+    if (L(M) && L(R) && L(P)) return '9';
+  }
+  return null;
+}
+
+// Huruf bergerak J & Z (jejak hujung jari)
+function liku(arr, amp) {
+  let arah = 0, puncak = arr[0], balik = 0;
+  for (const x of arr) {
+    if (arah === 0) { if (x - puncak > amp) { arah = 1; puncak = x; } else if (puncak - x > amp) { arah = -1; puncak = x; } }
+    else if (arah === 1) { if (x > puncak) puncak = x; else if (puncak - x > amp) { balik++; arah = -1; puncak = x; } }
+    else { if (x < puncak) puncak = x; else if (x - puncak > amp) { balik++; arah = 1; puncak = x; } }
+  }
+  return balik;
+}
+function gerakan(A, now) {
+  if (now < cooldownGerak) return null;
+  const L = (s) => s === 'L', [I, M, R, P] = A.st;
+  const j = jejak.filter((e) => now - e.t < 1100);
+  if (j.length < 8) return null;
+  const julat = (k) => { const a = j.map((e) => e[k]); return Math.max(...a) - Math.min(...a); };
+  if (L(I) && !L(M) && !L(R) && !L(P)) {
+    const xs = j.map((e) => e.ix);
+    if (liku(xs, 0.3) >= 2 && julat('ix') > 0.8 && julat('iy') > 0.45) return 'Z';
+  }
+  if (L(P) && !L(I) && !L(M) && !L(R)) {
+    const k = j.filter((e) => now - e.t < 850);
+    let laluan = 0; for (let i = 1; i < k.length; i++) laluan += Math.hypot(k[i].px - k[i - 1].px, k[i].py - k[i - 1].py);
+    if (laluan > 1.3 && julat('py') > 0.5) return 'J';
+  }
+  return null;
+}
+function rekodJejak(h, now) {
+  const P = h.P, palm = Math.hypot(P[0].x - P[9].x, P[0].y - P[9].y) || 1e-6;
+  jejak.push({ t: now, ix: P[8].x / palm, iy: P[8].y / palm, px: P[20].x / palm, py: P[20].y / palm, wx: P[0].x / palm, wy: P[0].y / palm });
+  while (jejak.length && now - jejak[0].t > 1500) jejak.shift();
+}
+
+// ============================================================
+// LATIHAN CIKGU (k-Nearest Neighbour pada titik tangan)
+// ============================================================
+function vektorTangan(h) {
+  const P = h.P, w = P[0], palm = jarak3(P[0], P[9]) || 1e-6;
+  const flip = h.sisi === 'Left' ? -1 : 1;   // tangan kiri dicerminkan -> kedua-dua tangan boleh guna
+  const out = [];
+  for (const p of P) out.push(flip * (p.x - w.x) / palm, (p.y - w.y) / palm, 0.5 * (p.z - w.z) / palm);
+  return out;
+}
+function ciri(s, tangan, now) {
+  if (!tangan.length) return null;
+  if (s !== 'kata') return vektorTangan(tangan[0]);
+  const susun = [...tangan].slice(0, 2).sort((a, b) => a.P[0].x - b.P[0].x);
+  const out = [];
+  for (let i = 0; i < 2; i++) {
+    const h = susun[i];
+    if (h) {
+      out.push(...vektorTangan(h), 3, (h.lm[0].x - 0.5) * 2, (h.lm[0].y - 0.5) * 2);
+    } else {
+      for (let k = 0; k < 63; k++) out.push(0);
+      out.push(0, 0, 0);
+    }
+  }
+  const lama = jejak.find((e) => now - e.t < 450) || jejak[0];
+  const kini = jejak[jejak.length - 1];
+  out.push(lama && kini ? (kini.wx - lama.wx) * 0.6 : 0, lama && kini ? (kini.wy - lama.wy) * 0.6 : 0);
+  return out;
+}
+function knn(s, tangan, now) {
+  const bank = data.sampel[s] || {};
+  const sah = s === 'kata' ? data.senaraiKata : (s === 'huruf' ? HURUF : NOMBOR);
+  const label = sah.filter((l) => bank[l] && bank[l].length);
+  if (!label.length) return null;
+  const f = ciri(s, tangan, now); if (!f) return null;
+  const top = [];
+  for (const l of label) for (const v of bank[l]) {
+    if (v.length !== f.length) continue;
+    let d = 0; for (let i = 0; i < f.length; i++) { const e = f[i] - v[i]; d += e * e; }
+    d = Math.sqrt(d / 21);
+    if (top.length < 5) { top.push([d, l]); top.sort((a, b) => a[0] - b[0]); }
+    else if (d < top[4][0]) { top[4] = [d, l]; top.sort((a, b) => a[0] - b[0]); }
+  }
+  if (!top.length) return null;
+  const had = s === 'kata' ? 0.5 : 0.34;
+  if (top[0][0] > had) return null;
+  const undi = {}; top.forEach(([, l]) => undi[l] = (undi[l] || 0) + 1);
+  const menang = Object.keys(undi).sort((a, b) => undi[b] - undi[a])[0];
+  if (undi[menang] < Math.min(3, top.length)) return null;
+  const dMin = Math.min(...top.filter((t) => t[1] === menang).map((t) => t[0]));
+  return { label: menang, yakin: Math.max(0.35, 1 - dMin / had) };
+}
+
+// ============================================================
+// KAMERA & MODEL
+// ============================================================
+const vid = $('vid'), kanvas = $('kanvas'), ctx = kanvas.getContext('2d'), wrap = $('kamWrap');
+function setStatus(t, kelas = '') { const s = $('status'); s.className = 'status ' + kelas; s.querySelector('span').textContent = t; }
+
+async function muatModel() {
+  const fs = await FilesetResolver.forVisionTasks(WASM);
+  const opt = (d) => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2,
+    minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+  try { landmarker = await HandLandmarker.createFromOptions(fs, opt('GPU')); }
+  catch (e) { landmarker = await HandLandmarker.createFromOptions(fs, opt('CPU')); }
+}
+async function hidupkanKamera() {
+  const btn = $('btnHidup'); btn.disabled = true; btn.textContent = '⏳ Memuatkan…';
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('x'), { name: 'TiadaSokongan' });
+    setStatus('Memuatkan model AI tangan…', 'muat');
+    if (!landmarker) await muatModel();
+    setStatus('Meminta kebenaran kamera…', 'muat');
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    vid.srcObject = stream; await vid.play();
+    wrap.style.aspectRatio = `${vid.videoWidth} / ${vid.videoHeight}`;
+    kameraHidup = true; wrap.classList.add('hidup'); $('kamKosong').style.display = 'none';
+    $('togKamera').style.display = ''; $('btnTukarKam').style.display = '';
+    kemaskiniTog();
+    setStatus('Sedia · tunjukkan tangan', 'sedia');
+    requestAnimationFrame(gelung);
+  } catch (e) {
+    console.error(e);
+    const mesej = e.name === 'NotAllowedError' ? 'Kebenaran kamera ditolak. Benarkan kamera pada ikon 🔒 di bar alamat.'
+      : e.name === 'NotFoundError' ? 'Tiada kamera dijumpai pada peranti ini.'
+      : e.name === 'TiadaSokongan' ? 'Pelayar ini tidak menyokong kamera. Guna Chrome atau Edge terkini.'
+      : 'Gagal memuatkan model/kamera. Semak sambungan internet dan cuba lagi.';
+    setStatus('Ralat kamera', 'ralat'); toast('⚠️ ' + mesej);
+  } finally { btn.disabled = false; btn.textContent = '📷 Hidupkan Kamera'; }
+}
+function matikanKamera() {
+  stream?.getTracks().forEach((t) => t.stop()); stream = null; kameraHidup = false;
+  wrap.classList.remove('hidup'); $('kamKosong').style.display = '';
+  ctx.clearRect(0, 0, kanvas.width, kanvas.height);
+  tunjukLabel(null); setCincin(0); kemaskiniTog();
+  setStatus('Kamera dimatikan');
+}
+async function tukarKamera() {
+  facing = facing === 'user' ? 'environment' : 'user';
+  set.cermin = facing === 'user'; simpanSet();
+  if (kameraHidup) { stream?.getTracks().forEach((t) => t.stop()); kameraHidup = false; await hidupkanKamera(); }
+  kemaskiniTog();
+}
+
+function gelung() {
+  if (!kameraHidup) return;
+  const now = performance.now();
+  if (vid.readyState >= 2 && vid.currentTime !== masaVideo) {
+    masaVideo = vid.currentTime;
+    try { proses(landmarker.detectForVideo(vid, now), now); } catch (e) { console.warn(e); }
+  }
+  requestAnimationFrame(gelung);
+}
+
+function proses(r, now) {
+  const aspek = vid.videoWidth / vid.videoHeight;
+  const tangan = (r.landmarks || []).map((lm, i) => ({
+    lm, sisi: r.handednesses?.[i]?.[0]?.categoryName || r.handedness?.[i]?.[0]?.categoryName || 'Right',
+    P: lm.map((p) => ({ x: p.x * aspek, y: p.y, z: p.z * aspek })),
+  }));
+  tangan.sort((a, b) => jarak3(b.P[0], b.P[9]) - jarak3(a.P[0], a.P[9]));
+  if (tangan.length) { rekodJejak(tangan[0], now); akhirTangan = now; }
+  lukis(tangan);
+  if (rakam) { prosesRakam(tangan, now); return; }
+  setStatus(tangan.length ? `Tangan dikesan: ${tangan.length}` : 'Sedia · tunjukkan tangan', 'sedia');
+  if (!tangan.length) { tiadaTangan(now); return; }
+  const hasil = kelaskan(setAktif(), tangan, now);
+  tunjukLabel(hasil);
+  kendaliTahan(hasil, now);
+}
+
+function setAktif() { return mod === 'latihan' ? latihanSet : mod; }
+
+function kelaskan(s, tangan, now) {
+  let calon = null;
+  if (s === 'huruf') {
+    const g = gerakan(analisis(tangan[0].P), now);
+    if (g) { cooldownGerak = now + 1500; jejak.length = 0; sejarah.length = 0; return { label: g, yakin: 0.9, gerak: true, sumber: 'gerak' }; }
+  }
+  const k = knn(s, tangan, now);
+  if (k) calon = { ...k, sumber: 'latih' };
+  else if (s !== 'kata') {
+    const A = analisis(tangan[0].P);
+    const l = s === 'huruf' ? hurufAturan(A) : nomborAturan(A);
+    if (l) calon = { label: l, yakin: 0.75, sumber: 'aturan' };
+  }
+  sejarah.push(calon); if (sejarah.length > 7) sejarah.shift();
+  const kira = {}; sejarah.forEach((c) => { if (c) kira[c.label] = (kira[c.label] || 0) + 1; });
+  let best = null, bc = 0; for (const l in kira) if (kira[l] > bc) { bc = kira[l]; best = l; }
+  if (!best || bc < 4) return null;
+  const akhir = [...sejarah].reverse().find((c) => c && c.label === best);
+  return { label: best, yakin: akhir.yakin, sumber: akhir.sumber };
+}
+
+function tiadaTangan(now) {
+  sejarah.length = 0; tahan.label = null; setCincin(0); tunjukLabel(null);
+  if (set.autoJarak && eja && mod !== 'latihan' && now - akhirTangan > 1300) siapPerkataan();
+}
+
+function kendaliTahan(h, now) {
+  if (!h) { tahan.label = null; setCincin(0); return; }
+  if (h.gerak) { lepaskan(h.label); tahan = { label: h.label, mula: now, sudah: true }; setCincin(1); return; }
+  if (h.label !== tahan.label) tahan = { label: h.label, mula: now, sudah: false };
+  const perlu = tahan.sudah ? set.tahan * 2.5 : set.tahan;   // ulang huruf sama perlu tahan lebih lama
+  const p = Math.min(1, (now - tahan.mula) / perlu);
+  setCincin(p);
+  if (p >= 1) { lepaskan(h.label); tahan.mula = now; tahan.sudah = true; }
+}
+
+// ============================================================
+// LUKIS RANGKA TANGAN
+// ============================================================
+function lukis(tangan) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.round(wrap.clientWidth * dpr), H = Math.round(wrap.clientHeight * dpr);
+  if (kanvas.width !== W || kanvas.height !== H) { kanvas.width = W; kanvas.height = H; }
+  ctx.clearRect(0, 0, W, H);
+  const X = (p) => (set.cermin ? 1 - p.x : p.x) * W, Y = (p) => p.y * H;
+  tangan.forEach((h, idx) => {
+    const lm = h.lm;
+    if (set.tulang) {
+      ctx.lineCap = 'round';
+      for (const [a, b] of SAMBUNG) {
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 9 * dpr;
+        ctx.beginPath(); ctx.moveTo(X(lm[a]), Y(lm[a])); ctx.lineTo(X(lm[b]), Y(lm[b])); ctx.stroke();
+        ctx.strokeStyle = (a === 0 && b !== 1) || (a === 5 && b === 9) || (a === 9 && b === 13) || (a === 13 && b === 17) ? '#64748B' : WARNA_JARI(b);
+        ctx.lineWidth = 5 * dpr;
+        ctx.beginPath(); ctx.moveTo(X(lm[a]), Y(lm[a])); ctx.lineTo(X(lm[b]), Y(lm[b])); ctx.stroke();
+      }
+    }
+    if (set.titik) {
+      lm.forEach((p, i) => {
+        const r = (HUJUNG.has(i) ? 8 : 5) * dpr;
+        ctx.beginPath(); ctx.arc(X(p), Y(p), r, 0, Math.PI * 2);
+        ctx.fillStyle = HUJUNG.has(i) ? WARNA_JARI(i) : '#fff'; ctx.fill();
+        ctx.lineWidth = 2.5 * dpr; ctx.strokeStyle = HUJUNG.has(i) ? '#fff' : WARNA_JARI(i); ctx.stroke();
+      });
+    }
+    if (idx === 0 && labelKini && !rakam) {
+      const xs = lm.map(X), ys = lm.map(Y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, top = Math.min(...ys) - 18 * dpr;
+      ctx.font = `800 ${22 * dpr}px Nunito, sans-serif`;
+      const w = ctx.measureText(labelKini).width + 26 * dpr, hh = 38 * dpr;
+      const bx = Math.max(4, Math.min(W - w - 4, cx - w / 2)), by = Math.max(4, top - hh);
+      ctx.fillStyle = 'rgba(37,99,235,.95)';
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, hh, 12 * dpr) : ctx.rect(bx, by, w, hh); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(labelKini, bx + 13 * dpr, by + hh / 2 + 1);
+    }
+  });
+}
+
+// ============================================================
+// PAPARAN LABEL & CINCIN
+// ============================================================
+function setCincin(p) { $('cincinMaju').style.strokeDashoffset = String(364.4 * (1 - p)); }
+function tunjukLabel(h) {
+  labelKini = h ? h.label : null;
+  const kata = h && h.label.length > 2;
+  const lb = $('labelBesar'); lb.textContent = h ? h.label : '–'; lb.classList.toggle('kata', !!kata);
+  $('labelNama').innerHTML = h ? `${esc(h.label)}<span class="sumber">${h.sumber === 'latih' ? 'rakaman cikgu' : h.sumber === 'gerak' ? 'gerakan' : 'automatik'}</span>` : (kameraHidup ? 'Menunggu isyarat…' : 'Tiada tangan');
+  $('meterYakin').style.width = h ? Math.round(h.yakin * 100) + '%' : '0';
+  const kl = $('kamLabel'); kl.textContent = h ? h.label : ''; kl.classList.toggle('ada', !!h); kl.classList.toggle('kata', !!kata);
+  const bl = $('besarLabel'); bl.textContent = h ? h.label : '–'; bl.classList.toggle('kata', !!kata);
+}
+
+// ============================================================
+// KARANGAN
+// ============================================================
+function lepaskan(label) {
+  bunyiTing();
+  const c = $('cincin'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  if (mod === 'latihan') { semakLatihan(label); return; }
+  if (setAktif() === 'kata') {
+    if (eja) siapPerkataan();
+    tambahPerkataan(label);
+    if (set.sebutKata) sebut(label);
+  } else {
+    eja += label;
+    if (set.sebutHuruf) sebut(label, true);
+  }
+  renderKarangan();
+}
+const awalAyat = () => !teks.trim() || /[.!?\n]\s*$/.test(teks);
+function tambahPerkataan(w) {
+  let kata = w.trim(); if (!kata) return;
+  kata = awalAyat() ? kata.charAt(0).toUpperCase() + kata.slice(1).toLowerCase() : kata.toLowerCase();
+  const jarak = teks && !/[\s]$/.test(teks) ? ' ' : '';
+  teks += jarak + kata; tambahanAkhir = kata;
+  const kt = $('kataTerkini'); kt.textContent = kata; kt.classList.remove('baru'); void kt.offsetWidth; kt.classList.add('baru');
+}
+function siapPerkataan(senyap = false) {
+  if (!eja) return;
+  const w = eja.toLowerCase(); eja = '';
+  tambahPerkataan(w);
+  if (!senyap && set.sebutKata) sebut(w);
+  renderKarangan();
+}
+function ayatTerakhir() {
+  const bahagian = teks.split(/(?<=[.!?\n])/).map((s) => s.trim()).filter(Boolean);
+  return bahagian[bahagian.length - 1] || '';
+}
+function tandaBaca(t) {
+  siapPerkataan(set.sebutAyat);
+  if (!teks.trim()) return;
+  teks = teks.replace(/\s+$/, '').replace(/[.!?]$/, '') + t; tambahanAkhir = '';
+  if (set.sebutAyat) sebut(ayatTerakhir());
+  renderKarangan();
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function renderKarangan() {
+  let html = '';
+  if (teks) {
+    if (tambahanAkhir && teks.endsWith(tambahanAkhir)) html = esc(teks.slice(0, -tambahanAkhir.length)) + `<span class="baru">${esc(tambahanAkhir)}</span>`;
+    else html = esc(teks);
+    html = html.replace(/\n/g, '<br>');
+  }
+  const hantu = eja ? `<span class="hantu">${teks && !/\s$/.test(teks) ? ' ' : ''}${esc(eja.toLowerCase())}</span>` : '';
+  const k = $('karangan');
+  if (k.tagName === 'DIV') {
+    k.innerHTML = (html || hantu ? html : '<span class="pemegang">Ayat akan muncul di sini…</span>') + hantu + '<span class="kursor"></span>';
+    k.scrollTop = k.scrollHeight;
+  }
+  $('besarTeks').innerHTML = (html || '<span class="pemegang">Ayat akan muncul di sini…</span>') + hantu;
+  $('besarEja').textContent = eja;
+  $('besarTeks').scrollTop = 1e9;
+  const ek = $('ejaKotak');
+  ek.innerHTML = eja ? eja.split('').map((c) => `<span>${esc(c)}</span>`).join('') : '<span class="kosong">tunjuk isyarat huruf…</span>';
+  const kataN = (teks.match(/[^\s.!?]+/g) || []).length;
+  const ayatN = (teks.match(/[.!?]/g) || []).length;
+  $('stKata').textContent = `${kataN} perkataan`; $('stAyat').textContent = `${ayatN} ayat`;
+}
+
+// ============================================================
+// SUARA
+// ============================================================
+let senaraiSuara = [];
+function muatSuara() {
+  if (!('speechSynthesis' in window)) { $('amaranSuara').textContent = 'Pelayar ini tidak menyokong suara AI.'; $('amaranSuara').classList.add('ada'); return; }
+  const semua = speechSynthesis.getVoices();
+  const ms = semua.filter((v) => /^ms([-_]|$)/i.test(v.lang));
+  const lain = semua.filter((v) => !/^ms([-_]|$)/i.test(v.lang) && !/^id([-_]|$)/i.test(v.lang));
+  senaraiSuara = [...ms, ...lain];
+  const pilih = $('pilihSuara');
+  pilih.innerHTML = '';
+  if (ms.length) { const g = document.createElement('optgroup'); g.label = 'Bahasa Melayu (Malaysia)'; ms.forEach((v) => g.append(new Option(v.name, v.name))); pilih.append(g); }
+  else pilih.append(new Option('Lalai peranti (ms-MY)', ''));
+  if (lain.length) { const g = document.createElement('optgroup'); g.label = 'Bahasa lain'; lain.forEach((v) => g.append(new Option(`${v.name} (${v.lang})`, v.name))); pilih.append(g); }
+  if (set.suaraNama && senaraiSuara.some((v) => v.name === set.suaraNama)) pilih.value = set.suaraNama;
+  else if (ms.length) { const nat = ms.find((v) => /natural|online|yasmin|osman/i.test(v.name)) || ms[0]; pilih.value = nat.name; }
+  $('amaranSuara').classList.toggle('ada', semua.length > 0 && !ms.length);
+}
+function suaraDipilih() { const n = $('pilihSuara').value; return senaraiSuara.find((v) => v.name === n) || null; }
+function sebut(t, potong = false) {
+  if (!set.suara || !('speechSynthesis' in window) || !t) return;
+  if (potong) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  const v = suaraDipilih();
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ms-MY';
+  u.rate = set.laju;
+  speechSynthesis.speak(u);
+}
+let audioCtx = null;
+function bunyiTing(tinggi = 880) {
+  if (!set.ting) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+    o.type = 'sine'; o.frequency.setValueAtTime(tinggi, t); o.frequency.exponentialRampToValueAtTime(tinggi * 1.5, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.32);
+  } catch (e) {}
+}
+
+// ============================================================
+// REKOD ISYARAT (cikgu latih)
+// ============================================================
+function mulaRakam(s, label) {
+  if (!kameraHidup) { toast('📷 Hidupkan kamera dahulu, kemudian tekan Rakam semula.'); wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  rakam = { s, label, mula: performance.now(), sampel: [] };
+  $('rakamOv').classList.add('ada'); $('roLabel').textContent = label;
+  tunjukLabel(null); setCincin(0);
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function prosesRakam(tangan, now) {
+  const t = (now - rakam.mula) / 1000;
+  if (t < 3) { $('roNota').textContent = 'Bersedia… buat isyarat ini'; $('roKira').textContent = Math.ceil(3 - t); $('roBar').style.width = '0'; return; }
+  if (t < 5.5) {
+    $('roNota').innerHTML = '<span class="rec-dot"></span>Merakam… gerakkan tangan sedikit'; $('roKira').textContent = '';
+    $('roBar').style.width = ((t - 3) / 2.5 * 100) + '%';
+    if (tangan.length) { const f = ciri(rakam.s, tangan, now); if (f) rakam.sampel.push(f.map((x) => Math.round(x * 1000) / 1000)); }
+    return;
+  }
+  const { s, label } = rakam; let sampel = rakam.sampel;
+  rakam = null; $('rakamOv').classList.remove('ada');
+  if (sampel.length < 5) { toast('⚠️ Tangan tidak dikesan dengan jelas. Cuba lagi di tempat lebih terang.'); return; }
+  if (sampel.length > 36) { const langkah = sampel.length / 36; sampel = Array.from({ length: 36 }, (_, i) => sampel[Math.floor(i * langkah)]); }
+  const bank = (data.sampel[s][label] ||= []);
+  bank.push(...sampel);
+  if (bank.length > 144) bank.splice(0, bank.length - 144);
+  simpanData(); bunyiTing(1046);
+  toast(`✅ Isyarat "${label}" disimpan (${bank.length} sampel). Rakam 2–3 kali untuk lebih tepat.`);
+  renderPanduan();
+}
+
+// ============================================================
+// LATIHAN MURID
+// ============================================================
+function poolLatihan() {
+  if (latihanSet === 'huruf') return HURUF;
+  if (latihanSet === 'nombor') return NOMBOR;
+  return data.senaraiKata.filter((k) => data.sampel.kata[k]?.length);
+}
+function sasaranBaru(paksa) {
+  const pool = poolLatihan();
+  if (!pool.length) { latihan.sasaran = null; $('sasaranBox').hidden = true; $('latMaklum').textContent = 'Belum ada perkataan dirakam. Pergi ke "Perkataan Saya" di bawah untuk rakam dahulu.'; $('latMaklum').className = 'lat-maklum salah'; return; }
+  let t = paksa;
+  if (!t) { do { t = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && t === latihan.sasaran); }
+  latihan.sasaran = t; latihan.kunci = false;
+  $('sasaranBox').hidden = false; $('stBesar').textContent = t;
+  $('stPetua').textContent = latihanSet === 'huruf' ? PANDUAN_HURUF[t] : latihanSet === 'nombor' ? PANDUAN_NOMBOR[t] : 'Buat isyarat perkataan seperti yang cikgu ajar.';
+  $('latMaklum').textContent = 'Tunjukkan isyarat yang diminta di skrin.'; $('latMaklum').className = 'lat-maklum';
+  renderPanduan();
+}
+function semakLatihan(label) {
+  if (latihan.kunci || !latihan.sasaran) return;
+  if (label === latihan.sasaran) {
+    latihan.betul++; latihan.streak++; latihan.kunci = true;
+    $('latMaklum').textContent = `🎉 Betul! Itu isyarat "${label}". Syabas!`; $('latMaklum').className = 'lat-maklum betul';
+    konfeti(); sebut('Betul! Syabas.', true);
+    setTimeout(() => { if (mod === 'latihan') sasaranBaru(); }, 1600);
+  } else {
+    latihan.streak = 0;
+    $('latMaklum').textContent = `Itu isyarat "${label}". Cuba lagi: "${latihan.sasaran}"`; $('latMaklum').className = 'lat-maklum salah';
+    const sb = $('sasaranBox'); sb.classList.remove('gegar'); void sb.offsetWidth; sb.classList.add('gegar');
+  }
+  $('skorBetul').textContent = latihan.betul; $('skorStreak').textContent = latihan.streak;
+}
+function konfeti() {
+  const e = ['⭐', '🎉', '✨', '👏', '🌟', '💙'];
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('span'); s.className = 'konfeti'; s.textContent = e[i % e.length];
+    s.style.left = '50%'; s.style.top = '55%';
+    s.style.setProperty('--dx', (Math.random() * 360 - 180) + 'px'); s.style.setProperty('--dy', (Math.random() * -260 - 40) + 'px');
+    wrap.append(s); setTimeout(() => s.remove(), 1300);
+  }
+}
+
+// ============================================================
+// PANDUAN
+// ============================================================
+function renderPanduan() {
+  const g = $('gridPanduan');
+  $('kawasanKata').hidden = panduanTab !== 'kata';
+  const nota = {
+    huruf: 'Huruf dikenal pasti secara automatik berdasarkan ejaan jari satu tangan BIM/KTBM. Jika bentuk isyarat di sekolah cikgu berbeza atau sistem kurang tepat, tekan 🎥 Latih untuk rakam versi cikgu sendiri. Rakaman cikgu akan diutamakan.',
+    nombor: 'Nombor dikenal pasti secara automatik. Tekan 🎥 Latih untuk rakam bentuk isyarat nombor versi cikgu jika berbeza.',
+    kata: 'Perkataan BIM melibatkan gerakan dan dua tangan. Rakam setiap perkataan sekali dengan isyarat BIM sebenar (rujuk buku atau video BIM) dan sistem akan mengenalinya. Rakam 2–3 kali dari sudut berbeza untuk ketepatan lebih tinggi. Tekan Eksport untuk simpan fail rakaman.',
+  }[panduanTab];
+  $('notaPanduan').textContent = nota;
+  const senarai = panduanTab === 'huruf' ? HURUF : panduanTab === 'nombor' ? NOMBOR : data.senaraiKata;
+  const bank = data.sampel[panduanTab] || {};
+  g.innerHTML = senarai.map((l) => {
+    const n = bank[l]?.length || 0;
+    const teksPan = panduanTab === 'huruf' ? PANDUAN_HURUF[l] : panduanTab === 'nombor' ? PANDUAN_NOMBOR[l] : (n ? 'Sedia dikenal pasti.' : 'Belum dirakam. Tekan Rakam.');
+    const lencana = GERAK.has(l) && panduanTab === 'huruf' ? '<span class="ki-lencana gerak">gerakan</span>'
+      : n ? `<span class="ki-lencana ada">🎥 ${n}</span>` : `<span class="ki-lencana">${panduanTab === 'kata' ? 'belum' : 'auto'}</span>`;
+    const sasar = mod === 'latihan' && latihan.sasaran === l && latihanSet === panduanTab ? ' sasar' : '';
+    return `<div class="kad-isyarat${sasar}" data-l="${esc(l)}">
+      <div class="ki-atas"><div class="ki-huruf${panduanTab === 'kata' ? ' kata' : ''}">${esc(l)}</div>${lencana}</div>
+      <div class="ki-teks">${esc(teksPan)}</div>
+      <div class="ki-butang">
+        <button data-aksi="rakam">🎥 ${panduanTab === 'kata' ? 'Rakam' : 'Latih'}</button>
+        ${mod === 'latihan' ? '<button data-aksi="sasar">🎯 Uji</button>' : '<button data-aksi="dengar">🔊</button>'}
+        ${n || panduanTab === 'kata' ? `<button class="padam" data-aksi="padam" title="${panduanTab === 'kata' ? 'Padam perkataan' : 'Padam rakaman'}">🗑</button>` : ''}
+      </div></div>`;
+  }).join('');
+}
+$('gridPanduan').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-aksi]'); if (!b) return;
+  const l = b.closest('.kad-isyarat').dataset.l, aksi = b.dataset.aksi;
+  if (aksi === 'rakam') mulaRakam(panduanTab, l);
+  else if (aksi === 'dengar') sebut(l, true);
+  else if (aksi === 'sasar') { latihanSet = panduanTab; kemaskiniPilLatihan(); sasaranBaru(l); wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (aksi === 'padam') {
+    if (panduanTab === 'kata') {
+      if (!confirm(`Padam perkataan "${l}" dan rakamannya?`)) return;
+      data.senaraiKata = data.senaraiKata.filter((k) => k !== l); delete data.sampel.kata[l];
+    } else {
+      if (!confirm(`Padam rakaman cikgu untuk "${l}"? Sistem akan kembali guna pengesanan automatik.`)) return;
+      delete data.sampel[panduanTab][l];
+    }
+    simpanData(); renderPanduan();
+  }
+});
+
+// ============================================================
+// UI: MOD, TOGOL, BUTANG
+// ============================================================
+function tukarMod(m) {
+  if (eja && m !== mod) siapPerkataan(true);
+  mod = m;
+  document.querySelectorAll('#modTab button').forEach((b) => b.classList.toggle('aktif', b.dataset.mod === m));
+  $('panelLatihan').classList.toggle('ada', m === 'latihan');
+  sejarah.length = 0; tahan.label = null; setCincin(0);
+  if (m === 'latihan') { sasaranBaru(); tukarPanduan(latihanSet); }
+  else { latihan.sasaran = null; $('sasaranBox').hidden = true; tukarPanduan(m); }
+  if (m === 'kata' && !data.senaraiKata.some((k) => data.sampel.kata[k]?.length)) toast('💬 Belum ada perkataan dirakam. Rakam di bahagian "Perkataan Saya" di bawah.');
+}
+function tukarPanduan(p) {
+  panduanTab = p;
+  document.querySelectorAll('#tabPanduan button').forEach((b) => b.classList.toggle('aktif', b.dataset.p === p));
+  renderPanduan();
+}
+function kemaskiniPilLatihan() { document.querySelectorAll('#pilLatihan button').forEach((b) => b.classList.toggle('aktif', b.dataset.set === latihanSet)); }
+function kemaskiniTog() {
+  const t = (id, on) => { const el = $(id); el.classList.toggle('on', on); el.classList.toggle('off', !on); };
+  t('togTulang', set.tulang); t('togTitik', set.titik); t('togCermin', set.cermin); t('togKamera', kameraHidup);
+  vid.style.transform = set.cermin ? 'scaleX(-1)' : 'none';
+  $('btnVolum').textContent = set.suara ? '🔊 Suara ON' : '🔇 Suara OFF';
+  $('sSuara').checked = set.suara;
+}
+
+document.querySelectorAll('#modTab button').forEach((b) => b.addEventListener('click', () => tukarMod(b.dataset.mod)));
+document.querySelectorAll('#tabPanduan button').forEach((b) => b.addEventListener('click', () => tukarPanduan(b.dataset.p)));
+document.querySelectorAll('#pilLatihan button').forEach((b) => b.addEventListener('click', () => { latihanSet = b.dataset.set; kemaskiniPilLatihan(); sejarah.length = 0; sasaranBaru(); tukarPanduan(latihanSet); }));
+$('btnLangkau').onclick = () => { latihan.streak = 0; $('skorStreak').textContent = 0; sasaranBaru(); };
+$('btnSemulaLat').onclick = () => { latihan.betul = 0; latihan.streak = 0; $('skorBetul').textContent = 0; $('skorStreak').textContent = 0; sasaranBaru(); };
+$('btnHidup').onclick = hidupkanKamera;
+$('togKamera').onclick = () => kameraHidup ? matikanKamera() : hidupkanKamera();
+$('btnTukarKam').onclick = tukarKamera;
+$('togTulang').onclick = () => { set.tulang = !set.tulang; simpanSet(); kemaskiniTog(); };
+$('togTitik').onclick = () => { set.titik = !set.titik; simpanSet(); kemaskiniTog(); };
+$('togCermin').onclick = () => { set.cermin = !set.cermin; simpanSet(); kemaskiniTog(); };
+
+$('bJarak').onclick = () => siapPerkataan();
+$('bPadamH').onclick = () => { if (eja) eja = eja.slice(0, -1); else { teks = teks.slice(0, -1); tambahanAkhir = ''; } renderKarangan(); };
+$('bPadamK').onclick = () => { if (eja) eja = ''; else { teks = teks.replace(/\s*[^\s]+\s*$/, ''); tambahanAkhir = ''; } renderKarangan(); };
+$('bNoktah').onclick = () => tandaBaca('.');
+$('bTanya').onclick = () => tandaBaca('?');
+$('bBaris').onclick = () => { siapPerkataan(true); if (teks && !teks.endsWith('\n')) { teks = teks.replace(/\s+$/, '') + '\n'; tambahanAkhir = ''; } renderKarangan(); };
+$('bSebut').onclick = () => { siapPerkataan(true); const s = teks.trim() ? teks.replace(/\n/g, '. ') : ''; if (!s) return toast('Karangan masih kosong.'); const asal = set.suara; set.suara = true; sebut(s, true); set.suara = asal; };
+$('bKosong').onclick = () => { if ((teks || eja) && !confirm('Kosongkan semua karangan?')) return; teks = ''; eja = ''; tambahanAkhir = ''; $('kataTerkini').textContent = '—'; renderKarangan(); };
+$('btnSalin').onclick = async () => { try { await navigator.clipboard.writeText(teks.trim()); toast('📋 Karangan disalin.'); } catch (e) { toast('Tidak dapat menyalin.'); } };
+$('btnVolum').onclick = () => { set.suara = !set.suara; if (!set.suara) speechSynthesis?.cancel(); simpanSet(); kemaskiniTog(); toast(set.suara ? '🔊 Suara AI dihidupkan' : '🔇 Suara AI dimatikan'); };
+$('btnEdit').onclick = () => {
+  const k = $('karangan');
+  if (k.tagName === 'DIV') {
+    siapPerkataan(true);
+    const ta = document.createElement('textarea'); ta.id = 'karangan'; ta.className = 'karangan'; ta.value = teks;
+    k.replaceWith(ta); ta.focus(); $('btnEdit').textContent = '💾 Simpan';
+  } else {
+    teks = k.value; tambahanAkhir = '';
+    const d = document.createElement('div'); d.id = 'karangan'; d.className = 'karangan'; k.replaceWith(d);
+    $('btnEdit').textContent = '✏️ Edit'; renderKarangan();
+  }
+};
+$('btnBesar').onclick = () => { $('besarOv').classList.add('ada'); renderKarangan(); document.documentElement.requestFullscreen?.().catch(() => {}); };
+$('btnTutupBesar').onclick = () => { $('besarOv').classList.remove('ada'); if (document.fullscreenElement) document.exitFullscreen?.(); };
+
+// tetapan
+const ikat = (id, kunci) => { const el = $(id); el.checked = !!set[kunci]; el.onchange = () => { set[kunci] = el.checked; simpanSet(); kemaskiniTog(); }; };
+ikat('sSuara', 'suara'); ikat('sHuruf', 'sebutHuruf'); ikat('sKata', 'sebutKata'); ikat('sAyat', 'sebutAyat'); ikat('sTing', 'ting'); ikat('sAuto', 'autoJarak');
+$('gLaju').value = set.laju; $('oLaju').textContent = set.laju + '×';
+$('gLaju').oninput = (e) => { set.laju = +e.target.value; $('oLaju').textContent = set.laju + '×'; simpanSet(); };
+$('gTahan').value = set.tahan; $('oTahan').textContent = (set.tahan / 1000).toFixed(1) + 's';
+$('gTahan').oninput = (e) => { set.tahan = +e.target.value; $('oTahan').textContent = (set.tahan / 1000).toFixed(1) + 's'; simpanSet(); };
+$('pilihSuara').onchange = (e) => { set.suaraNama = e.target.value; simpanSet(); };
+$('btnUjiSuara').onclick = () => { const asal = set.suara; set.suara = true; sebut('Selamat datang ke IsyaratVerse. Jom belajar bahasa isyarat.', true); set.suara = asal; };
+if ('speechSynthesis' in window) { muatSuara(); speechSynthesis.onvoiceschanged = muatSuara; } else muatSuara();
+
+// perkataan
+function tambahKataBaru() {
+  const v = $('inputKata').value.trim().replace(/\s+/g, ' ');
+  if (!v) return;
+  const nama = v.charAt(0).toUpperCase() + v.slice(1);
+  if (data.senaraiKata.some((k) => k.toLowerCase() === nama.toLowerCase())) return toast('Perkataan itu sudah ada dalam senarai.');
+  data.senaraiKata.push(nama); simpanData(); $('inputKata').value = ''; renderPanduan();
+  toast(`➕ "${nama}" ditambah. Tekan 🎥 Rakam pada kadnya.`);
+}
+$('btnTambahKata').onclick = tambahKataBaru;
+$('inputKata').addEventListener('keydown', (e) => { if (e.key === 'Enter') tambahKataBaru(); });
+$('btnEksport').onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: 'IsyaratVerse', versi: 1, tarikh: new Date().toISOString(), ...data })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `isyaratverse-rakaman-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('btnImport').onclick = () => $('failImport').click();
+$('failImport').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.sampel) throw new Error('format');
+    for (const s of ['huruf', 'nombor', 'kata']) for (const [l, arr] of Object.entries(d.sampel[s] || {})) {
+      const bank = (data.sampel[s][l] ||= []); bank.push(...arr); if (bank.length > 144) bank.splice(0, bank.length - 144);
+    }
+    (d.senaraiKata || []).forEach((k) => { if (!data.senaraiKata.includes(k)) data.senaraiKata.push(k); });
+    simpanData(); renderPanduan(); toast('⬆ Rakaman berjaya diimport.');
+  } catch (err) { toast('⚠️ Fail tidak sah. Guna fail eksport IsyaratVerse.'); }
+  e.target.value = '';
+};
+
+// bahasa & dunia
+$('bhsEN').onclick = () => toast('🇬🇧 English (ASL) — Coming Soon! Akan ditambah dalam versi seterusnya.');
+$('bhsBM').onclick = () => toast('🇲🇾 Bahasa Isyarat Malaysia sedang digunakan.');
+$('senaraiDunia').innerHTML = DUNIA.map(([b, n, k, s]) => `<div class="dunia-item ${s === 'aktif' ? 'aktif' : ''}"><span class="bendera">${b}</span><div class="nm">${esc(n)}<small>${esc(k)}</small></div><span class="st">${s === 'aktif' ? 'AKTIF' : s === 'segera' ? 'COMING SOON' : 'AKAN DATANG'}</span></div>`).join('');
+$('btnDunia').onclick = () => $('modalDunia').classList.add('ada');
+document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-tutup]')) m.classList.remove('ada'); }));
+
+// logo IPG
+function pasangLogo(src) {
+  const img = $('logoImg');
+  img.onload = () => { img.hidden = false; $('logoGanti').style.display = 'none'; $('logoBox2').innerHTML = `<img src="${src}" alt="Logo" style="width:100%;height:100%;object-fit:contain;padding:4px">`; };
+  img.onerror = () => { img.hidden = true; $('logoGanti').style.display = ''; $('logoBox2').innerHTML = $('logoGanti').outerHTML.replace('id="logoGanti"', ''); };
+  img.src = src;
+}
+$('logoBox2').innerHTML = $('logoGanti').outerHTML.replace('id="logoGanti"', '');
+(() => { let simpan = null; try { simpan = localStorage.getItem(KUNCI_LOGO); } catch (e) {} pasangLogo(simpan || '/img/logo-ipg.png'); })();
+$('logoBox').onclick = () => $('failLogo').click();
+$('failLogo').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, 256 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/png');
+      try { localStorage.setItem(KUNCI_LOGO, url); } catch (err) {}
+      pasangLogo(url); toast('✅ Logo dikemas kini.');
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(f); e.target.value = '';
+};
+
+// papan kekunci (untuk cikgu)
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea, select')) return;
+  if (e.key === 'Escape') { $('besarOv').classList.remove('ada'); document.querySelectorAll('.modal').forEach((m) => m.classList.remove('ada')); }
+  else if (e.key === ' ') { e.preventDefault(); siapPerkataan(); }
+  else if (e.key === 'Backspace') { e.preventDefault(); $('bPadamH').click(); }
+  else if (e.key === 'Enter') { e.preventDefault(); tandaBaca('.'); }
+});
+
+let toastMasa = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('ada'); clearTimeout(toastMasa); toastMasa = setTimeout(() => el.classList.remove('ada'), 3200); }
+
+kemaskiniTog(); renderKarangan(); renderPanduan();
+</script>
+</body>
+</html>
