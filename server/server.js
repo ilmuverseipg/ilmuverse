@@ -82,6 +82,9 @@ makmalUbat.pasang(app);
 // [STORAN] Peratus penggunaan MongoDB & RAM Render (bar atas guru.html)
 require('../routes/storan')(app);
 
+// [ISYARATVERSE] Link pendek -> halaman inovasi bahasa isyarat
+app.get(['/isyarat', '/isyarat-verse', '/isyaratverse'], (req, res) => res.redirect('/isyarat-verse.html'));
+
 // Root ('/') redirect ke guru.html supaya tak "Cannot GET /"
 app.get('/', (req, res) => res.redirect('/guru.html'));
 
